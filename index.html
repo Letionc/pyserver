@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭文件上传</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        danger: '#EF4444',
+                        dark: '#1E293B',
+                        light: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .file-drop-active {
+                @apply border-primary bg-blue-50;
+            }
+            .progress-animation {
+                @apply transition-all duration-300 ease-in-out;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 min-h-screen flex flex-col">
+    <!-- 页面头部 -->
+    <header class="bg-white shadow-sm py-4 px-6">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-dark">
+                <i class="fa fa-cloud-upload text-primary mr-2"></i>家庭文件上传
+            </h1>
+            <div class="text-gray-500 text-sm">
+                <i class="fa fa-home mr-1"></i>本地网络使用
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区 -->
+    <main class="flex-grow container mx-auto px-4 py-8 md:py-16">
+        <div class="max-w-3xl mx-auto">
+            <!-- 上传区域 -->
+            <div id="upload-container" class="bg-white rounded-xl shadow-md p-6 md:p-8 mb-8 transform transition-all duration-300 hover:shadow-lg">
+                <h2 class="text-xl md:text-2xl font-semibold mb-6 text-gray-800">
+                    选择要上传的文件&emsp;&emsp;
+                    <a href="/loaded/" style="color:skyblue;float:right">你曾经上传过的</a>
+                </h2>
+                
+                <!-- 文件拖放区域 -->
+                <div id="file-drop-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer transition-all duration-300 mb-6">
+                    <input type="file" id="file-input" class="hidden" multiple>
+                    <i class="fa fa-file-o text-5xl text-gray-400 mb-4"></i>
+                    <p class="text-gray-600 mb-2">拖放文件到这里，或</p>
+                    <button id="browse-btn" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50">
+                        <i class="fa fa-folder-open mr-1"></i>浏览文件
+                    </button>
+                </div>
+                
+                <!-- 选中的文件列表 -->
+                <div id="file-list" class="hidden mb-6 max-h-60 overflow-y-auto pr-2">
+                    <h3 class="text-lg font-medium mb-3 text-gray-700">待上传文件:</h3>
+                    <ul id="selected-files" class="space-y-2"></ul>
+                </div>
+                
+                <!-- 上传按钮 -->
+                <button id="upload-btn" class="w-full bg-secondary hover:bg-secondary/90 text-white font-medium py-3 px-4 rounded-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-secondary/50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <i class="fa fa-upload mr-2"></i>开始上传
+                </button>
+            </div>
+            
+            <!-- 上传进度和状态 -->
+            <div id="progress-container" class="hidden bg-white rounded-xl shadow-md p-6 mb-8">
+                <h3 class="text-lg font-medium mb-4 text-gray-700 flex items-center">
+                    <i class="fa fa-spinner fa-spin text-primary mr-2"></i>
+                    <span>上传中...</span>
+                </h3>
+                
+                <!-- 总体进度 -->
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm text-gray-600 mb-1">
+                        <span>总体进度</span>
+                        <span id="overall-percentage">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div id="overall-progress" class="bg-primary h-2.5 rounded-full progress-animation" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <!-- 当前文件进度 -->
+                <div>
+                    <div class="flex justify-between text-sm text-gray-600 mb-1">
+                        <span id="current-file-name">准备中...</span>
+                        <span id="current-percentage">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div id="current-progress" class="bg-secondary h-2.5 rounded-full progress-animation" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 上传结果 -->
+            <div id="result-container" class="hidden rounded-xl p-6 mb-8"></div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white py-6 px-4">
+        <div class="container mx-auto text-center text-sm">
+            <p>家庭文件上传工具 &copy; 2025</p>
+        </div>
+    </footer>
+
+    <script src="./app.js"></script>
+</body>
+</html>

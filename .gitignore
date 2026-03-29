@@ -1,0 +1,7 @@
+# IDE and editor files
+.vscode/
+.idea/
+
+# Python cache files
+__pycache__/
+loaded/
