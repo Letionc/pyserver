@@ -1,66 +1,35 @@
-import base64
-import json
-import mimetypes
 import os
-import socket
 import urllib.parse
-from time import time, time_ns, localtime, struct_time
+from .funcFile import *
+from .funcClip import *
 
-# from urllib.parse import urlparse
+from urllib.parse import urlparse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from clipboard import copy, paste
-# from pointer import Pointer
-
-def get_my_ip():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.connect(("8.8.8.8", 80))
-    return s.getsockname()[0]
-
-hostip: str = socket.gethostbyname(socket.gethostname())
-hostip = get_my_ip()
-host: tuple[str, int] = (hostip, 80)
-fileDir: str = r"E:/pyserver/"
-fileDownDir: str = r"E:/pyserver/loaded/"
-
-def get_time_formatted() -> str:
-    tm: struct_time = localtime(time())
-    return f"{tm.tm_year}-{tm.tm_mon}-{tm.tm_mday} {tm.tm_hour}:{tm.tm_min}:{tm.tm_sec}"
-
-def get_content_type(name):
-    file_path = fileDir + name
-    content_type, encoding = mimetypes.guess_type(file_path)
-    if content_type:
-        return f"{content_type}"
-    else:
-        return "text/html"
-
-def is_file_exist(filepath: str) -> bool:
-    try:
-        with open(filepath, "r"):
-            pass
-        return True
-    except FileNotFoundError:
-        return False
-
-def is_file_no_exist(filepath: str) -> bool:
-    try:
-        with open(filepath, "r"):
-            pass
-        return False
-    except FileNotFoundError:
-        return True
+fileDir: str = os.getcwd() + '/'
+fileDownDir: str = fileDir + "loaded/"
 
 class MyRequest(BaseHTTPRequestHandler):
     timeout = 2.0
+
+    trans_table: dict = {
+        "/api/file-update": func_file_update,
+        "/api/file-update-chunk": func_file_update_chunk,
+        "/api/clipboard-paste": func_clipboard_paste,
+        "/api/clipboard-copy": func_clipboard_copy,
+    }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
     def do_GET(self):
-        print(f"GET request : ip {self.client_address} path {self.path}")
-        if self.path == "/":
+        request_path_splited: str = self.path.split('?')
+        request_path: str = request_path_splited[0]
+        request_data: str = request_path_splited[1].split('&') if len(request_path_splited)>1 else []
+
+        print(f"GET request : ip {self.client_address} path {request_path} data {request_data}")
+        if request_path == "/":
             self.send_response(200)
             self.send_header("Content-type", "text/html")
             self.end_headers()
@@ -72,7 +41,7 @@ class MyRequest(BaseHTTPRequestHandler):
             self.wfile.write(content)
         else:
             try:
-                path = fileDir + urllib.parse.unquote(self.path[1:])
+                path = fileDir + urllib.parse.unquote(request_path[1:])
                 if os.path.isdir(path):
                     self.send_response(200)
                     self.send_header("Content-type", "text/html")
@@ -92,55 +61,14 @@ class MyRequest(BaseHTTPRequestHandler):
                 self.send_response(404)
                 self.send_header("Content-type", "text/html")
                 self.end_headers()
-                self.wfile.write(
-                    b'<head><meta charset="UTF-8"><title>code 404</title><style>@keyframes q{0%{'
-                    b"opacity:0;transform:translateX(-50px)}100%{opacity:1;transform:translateX("
-                    b"0)}}*{animation-name:q;animation-duration:1s;text-align:center;}body{"
-                    b"width:100vw;height:100vh;overflow:hidden;display:flex;align-content: "
-                    b"center;justify-content: center;flex-wrap: wrap;align-items: center;}#box{"
-                    b"padding:30px;background-color:#eee;color:#00f;border-radius:10px;border:1px "
-                    b'solid #000;}</style></head><body><div id="box"><h1>404 File Not '
-                    b"Found</h1></div></body>"
-                )
+                with open("404.html", "rb") as f:
+                    self.wfile.write( f.read() )
             except ConnectionResetError:
                 print(f"Client disconnected: {self.client_address}")
             except Exception as e:
                 self.send_error(500, str(e))
-
-    def func_file_update(self, post_body, data):
-        fileName: str = post_body["fn"]
-        with open(fileDownDir + fileName, "wb") as f:
-            f.write(base64.b64decode(data))
-        self.wfile.write(json.dumps({"time": get_time_formatted(), "ok": True}).encode("utf-8"))
-
-    def func_file_update_chunk(self, post_body, data):
-        fileName: str = post_body["fn"]
-        with open(fileDownDir + fileName, "ab") as f:
-            f.write(base64.b64decode(data))
-        self.wfile.write(json.dumps({"time": get_time_formatted(), "ok": True}).encode("utf-8"))
-
-    def func_func_eval(self, post_body, data):
-        exec(data)
-        self.wfile.write(json.dumps({"time": get_time_formatted(), "ok": True}).encode("utf-8"))
-
-    def func_clipboard_paste(self, post_body, data):
-        text: str = paste()
-        self.wfile.write(
-            json.dumps({"time": get_time_formatted(), "ret": text, "ok": True}).encode("utf-8")
-        )
-
-    def func_clipboard_copy(self, post_body, data):
-        copy(data)
-        self.wfile.write(json.dumps({"time": get_time_formatted(), "ok": True}).encode("utf-8"))
-
+    
     def do_POST(self):
-        trans_table: dict = {
-            "file-update": self.func_file_update,
-            "file-update-chunk": self.func_file_update_chunk,
-            "func-eval": self.func_func_eval,
-            "clipboard-paste": self.func_clipboard_paste,
-            "clipboard-copy": self.func_clipboard_copy,
-        }
         print(f"post {self.client_address}")
         content_length = int(self.headers["Content-Length"])
         post_body: dict = json.loads(self.rfile.read(content_length).decode("utf-8"))
@@ -150,12 +78,9 @@ class MyRequest(BaseHTTPRequestHandler):
         self.end_headers()
 
         try:
-            action: str = post_body["action"]
-            data: str = ""
-            if "data" in post_body.keys():
-                data = post_body["data"]
-            func = trans_table[action]
-            func(post_body=post_body, data=data)
+            print(self.path)
+            func = self.trans_table[self.path]
+            func(self=self, post_body=post_body, fileDownDir=fileDownDir)
         except Exception as err:
             self.wfile.write(
                 json.dumps(
@@ -168,7 +93,6 @@ class MyRequest(BaseHTTPRequestHandler):
         self.queryString = urllib.parse.unquote(self.path.split("?", 1)[1])
         self.queries = urllib.parse.parse_qs(self.queryString)
         print(self.queries)
-
     def get_directory(self, path) -> str:
         try:
             List = os.listdir(path)
@@ -206,9 +130,10 @@ class MyRequest(BaseHTTPRequestHandler):
         r.append("</div></body>")
         return "".join(r)
 
+def main(host_ip: str = get_my_ip(), host_port: int = 80):
+    host: tuple[str, int] = (host_ip, host_port)
+    server: HTTPServer = HTTPServer(host, MyRequest)
 
-if __name__ == "__main__":
-    server = HTTPServer(host, MyRequest)
     try:
         print("Starting server")
         print("我们的电脑式服务器在 http://%s:%s 处运行，通过此网址访问" % host)

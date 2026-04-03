@@ -4,4 +4,6 @@
 
 # Python cache files
 __pycache__/
+
+# The data which downloaded by "file-uploader" or "file_explorer"
 loaded/

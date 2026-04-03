@@ -173,8 +173,9 @@ function uploadFilesSequentially(index) {
                 const subEnd = Math.min(partIndex + CHUNK_SIZE, base64Part.length);
                 const subChunk = base64Part.slice(partIndex, subEnd);
                 
+                const action = (currentChunkIndex === 0 ? "/api/file-update" : "/api/file-update-chunk");
+
                 const payload = {
-                    action: currentChunkIndex === 0 ? "file-update" : "file-update-chunk",
                     data: subChunk,
                     fn: file.name,
                     chunkIndex: currentChunkIndex,
@@ -185,7 +186,7 @@ function uploadFilesSequentially(index) {
                     payload.mimeType = fullMimeType;
                 }
                 
-                fetch('/', {
+                fetch(action, {
                     method: "POST",
                     body: JSON.stringify(payload)
                 })
